@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 import { nanoid } from "nanoid";
 import { deductCredits } from "@/lib/billing/credits";
 import CreditTransaction from "@/models/CreditTransaction";
+import { COST_CONFIG } from "@/lib/billing/costs";
 
 const createFlowSchema = z.object({
     name: z.string().min(1),
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
 
         const deduction = await deductCredits({
             userId: session.user.id,
-            amount: 50,
+            amount: COST_CONFIG.FLOW_CREATE,
             reason: "Create New Flow",
             referenceType: "flow",
             referenceId: "pending",
@@ -63,10 +64,11 @@ export async function POST(request: Request) {
             nodes: [],
             edges: [],
         });
-        await CreditTransaction.updateOne(
+        await CreditTransaction.findOneAndUpdate(
             { userId: session.user.id, referenceId: "pending", reason: "Create New Flow" },
-            { $set: { referenceId: flow._id.toString() } }
-        ).sort({ createdAt: -1 })
+            { $set: { referenceId: flow._id.toString() } },
+            { sort: { createdAt: -1 } }
+        )
         return NextResponse.json(flow, { status: 201 })
     } catch (error) {
         if (error instanceof z.ZodError) {

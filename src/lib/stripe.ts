@@ -1,6 +1,5 @@
 import Stripe from "stripe";
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
-    apiVersion: "2024-12-18.acacia",
-    typescript: true,
-});
+// No apiVersion pinned on purpose: the installed stripe package uses its own
+// matching API version, so a mismatched literal can never break the build.
+export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "");

@@ -1,36 +1,47 @@
-import mongoose, { Schema, model, models } from "mongoose";
+import mongoose, { Schema, Document, Model } from 'mongoose'
 
-const UserSchema = new Schema({
-    name: {
-        type: String,
-        required: [true, "Name is required"],
-    },
+export interface IUser extends Document {
+  _id: mongoose.Types.ObjectId
+  email: string
+  password: string
+  name: string
+  role: 'admin' | 'professor' | 'student'
+  createdAt: Date
+  updatedAt: Date
+}
+
+const UserSchema = new Schema<IUser>(
+  {
     email: {
-        type: String,
-        unique: true,
-        required: [true, "Email is required"],
+      type: String,
+      required: [true, 'البريد الإلكتروني مطلوب'],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      match: [/^\S+@\S+\.\S+$/, 'يرجى إدخال بريد إلكتروني صحيح'],
     },
     password: {
-        type: String,
-        select: false,
+      type: String,
+      required: [true, 'كلمة المرور مطلوبة'],
+      minlength: [8, 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'],
     },
-    images: {
-        type: String,
+    name: {
+      type: String,
+      required: [true, 'الاسم مطلوب'],
+      trim: true,
+      minlength: [2, 'الاسم يجب أن يكون حرفين على الأقل'],
     },
-    credits: {
-        type: Number,
-        default: 20,
+    role: {
+      type: String,
+      enum: ['admin', 'professor', 'student'],
+      default: 'student',
     },
-        creditsUsed: {
-        type: Number,
-        default: 0,
-    },
-    plan: {
-        type: String,
-        enum: ["free", "pro", "enterprise"],
-        default: "free",
-    },
-}, { timestamps: true })
+  },
+  {
+    timestamps: true,
+  }
+)
 
-const User = models.User || model("User", UserSchema)
+const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>('User', UserSchema)
+
 export default User
