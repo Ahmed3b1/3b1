@@ -86,11 +86,11 @@ export default function TemplateCard({ template }: TemplateCardProps) {
                 <div className="flex flex-col gap-2 text-sm text-muted-foreground">
                     <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4" />
-                        <span>{template.nodes.length} steps</span>
+
                     </div>
                     <div className="flex items-center gap-2">
                         <Activity className="w-4 h-4" />
-                        <span>{template.difficulty}</span>
+
                     </div>
                     <div className="flex items-center gap-2">
                         <Tag className="h-4 w-4" />
@@ -103,7 +103,7 @@ export default function TemplateCard({ template }: TemplateCardProps) {
             </CardContent>
 
             <CardFooter>
-                <UseTemplateButton templateId={template._id ?? template.id} />
+                <UseTemplateButton templateId={template.id} />
             </CardFooter>
 
         </Card>

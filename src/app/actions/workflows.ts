@@ -1,10 +1,8 @@
 "use server";
 
-import { Types } from "mongoose";
 import { auth } from "@/auth";
 import { WorkflowNode, WorkflowEdge } from "@/lib/workflow/types";
 import { deductCredits } from "@/lib/billing/credits";
-import { COST_CONFIG } from "@/lib/billing/costs";
 import CreditTransaction from "@/models/CreditTransaction";
 import Flow from "@/models/Flow";
 import Template from "@/models/Template";
@@ -16,31 +14,25 @@ export async function cloneTemplateToFlow(templateId: string) {
     try {
         const session = await auth()
         if (!session?.user?.id) {
-            return { success: false, error: "Unauthorized" }
-        }
-
-        if (!Types.ObjectId.isValid(templateId)) {
-            return { success: false, error: "Template not found" }
+            throw new Error("Unauthorized")
         }
 
         await connectToDatabase()
 
-        // Check the template first so credits are never charged for a missing template
-        const template = await Template.findById(templateId)
-        if (!template) {
-            return { success: false, error: "Template not found" }
-        }
-
-        const reason = `Clone Template: ${template.name}`
         const deduction = await deductCredits({
             userId: session.user.id,
-            amount: COST_CONFIG.FLOW_CREATE,
-            reason,
+            amount: 50,
+            reason: `Clone Template: ${templateId}`,
             referenceType: "flow",
             referenceId: "pending",
         });
         if (!deduction.success) {
             return { success: false, error: deduction.error }
+        }
+
+        const template = await Template.findById(templateId) || await Template.findOne({ id: templateId })
+        if (!template) {
+            throw new Error("Template not found")
         }
 
         const nodeIdMap = new Map<string, string>();
@@ -49,12 +41,10 @@ export async function cloneTemplateToFlow(templateId: string) {
             const newId = `node_${nanoid(10)}`;
             nodeIdMap.set(node.id, newId);
 
-            const data = JSON.parse(JSON.stringify(node.data))
             return {
                 ...node,
                 id: newId,
-                // the canvas looks the node up by data.type
-                data: { ...data, type: data.type ?? node.type },
+                data: JSON.parse(JSON.stringify(node.data))
             }
         });
 
@@ -74,8 +64,9 @@ export async function cloneTemplateToFlow(templateId: string) {
             };
         }).filter(Boolean) as WorkflowEdge[];
 
+        const flowId = nanoid()
         const newFlow = await Flow.create({
-            flowId: nanoid(),
+            flowId,
             userId: session.user.id,
             name: `${template.name}`,
             description: template.description,
@@ -84,11 +75,10 @@ export async function cloneTemplateToFlow(templateId: string) {
             published: false,
         });
 
-        await CreditTransaction.findOneAndUpdate(
-            { userId: session.user.id, referenceId: "pending", reason },
-            { $set: { referenceId: newFlow._id.toString() } },
-            { sort: { createdAt: -1 } }
-        );
+        await CreditTransaction.updateOne(
+            { userId: session.user.id, referenceId: "pending", reason: `Clone Template: ${templateId}` },
+            { $set: { referenceId: newFlow._id.toString() } }
+        ).sort({ createdAt: -1 });
 
         return { success: true, flowId: newFlow._id.toString() };
     } catch (error) {

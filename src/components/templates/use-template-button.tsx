@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { createFlowFromTemplate } from "@/app/dashboard/templates/actions";
 import { Loader2, Zap } from "lucide-react";
 import { useState } from "react";
-import { toast } from "@/lib/toast";
+import { toast } from "sonner";
 
 interface UseTemplateButtonProps {
     templateId: string;
@@ -16,12 +16,7 @@ export default function UseTemplateButton({ templateId }: UseTemplateButtonProps
     async function handleUseTemplate() {
         setIsLoading(true)
         try {
-            // on success the server action redirects to the new flow
-            const result = await createFlowFromTemplate(templateId)
-            if (result?.error) {
-                toast.error(result.error)
-                setIsLoading(false)
-            }
+            await createFlowFromTemplate(templateId)
         } catch (err) {
             console.error(err)
             toast.error("Failed to create flow from template")

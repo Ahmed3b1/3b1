@@ -5,7 +5,7 @@ import { stripe } from "@/lib/stripe";
 export async function POST(request: Request) {
   try {
     const session = await auth();
-    if (!session?.user?.id) {
+    if (!session?.user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -58,6 +58,7 @@ export async function POST(request: Request) {
     }
 
     const checkoutSession = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
       line_items: [
         {
           price_data: priceData,
@@ -67,9 +68,8 @@ export async function POST(request: Request) {
       mode: "payment",
       success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?success=true`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?canceled=true`,
-      client_reference_id: session.user.id,
       metadata: {
-        userId: session.user.id,
+        userId: session.user.id || "",
         creditsAmount: credits.toString(),
         packageId: packageId,
       },

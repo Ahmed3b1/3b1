@@ -28,16 +28,9 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
                 if (parsedCredentials.success) {
                     const { email, password } = parsedCredentials.data;
                     const user = await getUser(email);
-                    if (!user || !user.password) return null;
+                    if (!user) return null;
                     const passwordsMatch = await bcrypt.compare(password, user.password);
-                    if (passwordsMatch) {
-                        return {
-                            id: user._id.toString(),
-                            name: user.name,
-                            email: user.email,
-                            image: user.images ?? null,
-                        }
-                    }
+                    if (passwordsMatch) return user
                 }
                 console.log("Invalid credentials")
                 return null

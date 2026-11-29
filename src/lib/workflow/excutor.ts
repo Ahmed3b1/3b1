@@ -113,8 +113,7 @@ export class FlowExecutor {
         if (typeof value === "string") {
             return value.replace(/\{\{([^}]+)\}\}/g, (_, path) => {
                 const resolved = this.resolvePath(path.trim());
-                if (resolved === undefined || resolved === null) return "";
-                return typeof resolved === "object" ? JSON.stringify(resolved) : String(resolved);
+                return resolved !== undefined ? String(resolved) : "";
             });
         }
 
@@ -133,10 +132,6 @@ export class FlowExecutor {
         return value;
     }
 
-    // Supported variable forms:
-    //   {{trigger.field}}            -> data sent to the webhook
-    //   {{steps.<nodeId>.field}}     -> output of an earlier node
-    //   {{<nodeId>.field}}           -> short form of the line above (used by the templates)
     private resolvePath(path: string): any {
         const parts = path.split(".");
         let current: any;
@@ -147,8 +142,6 @@ export class FlowExecutor {
         } else if (parts[0] === "steps") {
             current = this.context.steps;
             parts.shift();
-        } else if (parts[0] in this.context.steps) {
-            current = this.context.steps;
         } else {
             return undefined;
         }

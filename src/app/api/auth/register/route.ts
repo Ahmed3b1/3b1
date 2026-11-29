@@ -23,7 +23,7 @@ export async function POST(request: Request) {
                 { status: 400 }
             )
         }
-        const hashedPassword = await bcrypt.hash(password, 10)
+        const hashedPassword = await bcrypt.hash(password, 6)
         const newUser = await User.create({
             name,
             email,

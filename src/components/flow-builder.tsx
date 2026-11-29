@@ -16,7 +16,7 @@ import ReactFlow, {
 import "reactflow/dist/style.css";
 import { Button } from "@/components/ui/button";
 import { Save, Play } from "lucide-react";
-import { toast } from "@/lib/toast";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import CustomNode from "@/components/workflow/custom-node";
 import { NodePicker } from "@/components/workflow/node-picker";

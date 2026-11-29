@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { toast } from "@/lib/toast";
+import { toast } from "sonner";
 import {
     Dialog,
     DialogContent,
@@ -36,13 +36,13 @@ export default function CreateFlowButton() {
                 },
                 body: JSON.stringify({ name, description }),
             });
+            if (!res.ok) throw new Error("Failed to create flow")
             const flow = await res.json()
-            if (!res.ok) throw new Error(flow?.error || "Failed to create flow")
             toast.success("Flow created successfully")
             setIsOpen(false)
             router.push(`/dashboard/flows/${flow._id}`)
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : "Failed to create flow")
+            toast.error("Failed to create flow")
         } finally {
             setIsLoading(false)
         }
@@ -50,9 +50,14 @@ export default function CreateFlowButton() {
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger render={<Button />}>
-                <Plus className="h-4 w-4 mr-2" />
-                New Flow
+            <DialogTrigger asChild>
+                <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    New Flow
+
+
+                </Button>
+
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>

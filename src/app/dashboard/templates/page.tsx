@@ -2,7 +2,6 @@ import connectToDatabase from "@/lib/db";
 import Template from "@/models/Template";
 import TemplateGrid from "@/components/templates/template-grid";
 import TemplateFilters from "@/components/templates/template-filters";
-import { REAL_TEMPLATES } from "@/lib/templates/data";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -18,19 +17,6 @@ export default async function TemplatesPage(props: {
     const category = searchParams?.category || "All"
 
     await connectToDatabase()
-
-    // The built-in templates live in code; copy them to the database the first time
-    if ((await Template.estimatedDocumentCount()) === 0) {
-        await Template.bulkWrite(
-            REAL_TEMPLATES.map(({ id, ...template }) => ({
-                updateOne: {
-                    filter: { name: template.name },
-                    update: { $setOnInsert: template },
-                    upsert: true,
-                },
-            }))
-        )
-    }
 
     const allTemplates = await Template.find({}).sort({ isPopular: -1, createdAt: -1 });
 

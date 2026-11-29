@@ -1,14 +1,13 @@
-import { auth, signOut } from '@/auth' ;
+import { auth } from '@/auth' ;
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import connectToDatabase from "@/lib/db" ;
+import connectToDatabase from "@/lib/db" ; 
 import User from "@/models/User" ;
 
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
@@ -27,11 +26,6 @@ const navItems = [
     { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
     { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
-
-async function handleSignOut() {
-    "use server";
-    await signOut({ redirectTo: "/login" });
-}
 
 export default async function DashboardLayout({
     children,
@@ -74,7 +68,10 @@ export default async function DashboardLayout({
                 </nav>
 
                 <div className="border-t p-4">
-                    <form action={handleSignOut}>
+                    <form action={async () => {
+                        'use server';
+                        await signOut()
+                    }}>
                         <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground hover:text-destructive" type="submit">
                             <LogOut className="w-4 h-4" />
                             Logout
@@ -87,9 +84,11 @@ export default async function DashboardLayout({
                 <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
                     {/* Mobile Menu */}
                     <Sheet>
-                        <SheetTrigger render={<Button variant="ghost" size="icon" className="sm:hidden" />}>
-                            <Menu className="h-5 w-5" />
-                            <span className="sr-only">Toggle Menu</span>
+                        <SheetTrigger asChild>
+                            <Button variant="ghost" size="icon" className="sm:hidden">
+                                <Menu className="h-5 w-5" />
+                                <span className="sr-only">Toggle Menu</span>
+                            </Button>
                         </SheetTrigger>
 
                         <SheetContent side="left" className="w-64 p-0">
@@ -101,21 +100,17 @@ export default async function DashboardLayout({
                                 </Link>
                             </div>
                             <nav className="space-y-1 px-3 py-4">
-                                {navItems.map((item) => (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        className="group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-accent hover:text-foreground"
-                                    >
+                                {navItems.map((item) => {
+                                    <Link key={item.href} href={item.href} className="group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-accent hover:text-foreground">
                                         <item.icon className="h-4 w-4" />
                                         {item.label}
                                     </Link>
-                                ))}
+                                })
                             </nav>
                         </SheetContent>
-                    </Sheet>
+                    </Sheet> 
 
-                    <div className="flex flex-1 items-center justify-between">
+                                        <div className="flex flex-1 items-center justify-between ">
                         <h1 className="text-sm font-medium text-muted-foreground sm:text-base">
                             Dashboard
                         </h1>
@@ -129,45 +124,43 @@ export default async function DashboardLayout({
                             </Link>
                             <ModeToggle />
                             <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="rounded-full ring-offset-background transition-all hover:ring-2 hover:ring-primary/20"
-                                        />
-                                    }
-                                >
-                                    <Avatar className="h-8 w-8">
-                                        <AvatarImage src={session.user.image || ""} />
-                                        <AvatarFallback>
-                                            {session.user.name?.charAt(0) || "U"}
-                                        </AvatarFallback>
-                                    </Avatar>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="rounded-full ring-offset-background transition-all hover:ring-2 hover:ring-primary/20">
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarImage src={session.user.image || ""} />
+                                            <AvatarFallback>
+                                                {session.user.name?.charAt(0) || "U"}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                    </Button>
                                 </DropdownMenuTrigger>
 
+                                {/* DropdownMenuContent */}
                                 <DropdownMenuContent align="end" className="w-56">
-                                    <DropdownMenuGroup>
-                                        <DropdownMenuLabel className="font-normal">
-                                            <div className="flex flex-col space-y-1">
-                                                <p className="text-sm font-medium leading-none">{session.user.name}</p>
-                                                <p className="text-xs leading-none text-muted-foreground">{session.user.email}</p>
-                                            </div>
-                                        </DropdownMenuLabel>
-                                    </DropdownMenuGroup>
+                                    <DropdownMenuLabel className="font-normal">
+                                        <div className="flex flex-col space-y-1">
+                                            <p className="text-sm font-medium leading-none">{session.user.name}</p>
+                                            <p className="text-xs leading-none text-muted-foreground ">{session.user.email}</p>
+                                        </div>
+                                    </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem render={<Link href="/dashboard/settings" />}>
-                                        Settings
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/dashboard/settings" >Settings</Link>
                                     </DropdownMenuItem>
+                                    <DropdownMenuItem>Support</DropdownMenuItem>
                                     <DropdownMenuSeparator />
-                                    <form action={handleSignOut}>
-                                        <DropdownMenuItem
-                                            render={<button type="submit" className="w-full text-left text-destructive" />}
-                                        >
-                                            Logout
+                                    <form action={async () => {
+                                        "use server";
+                                        await signOut();
+                                    }}>
+                                        <DropdownMenuItem asChild>
+                                            <button className="w-full text-left text-destructive">Logout</button>
                                         </DropdownMenuItem>
                                     </form>
                                 </DropdownMenuContent>
+                            
+
+                
                             </DropdownMenu>
                         </div>
                     </div>
@@ -177,7 +170,10 @@ export default async function DashboardLayout({
                         {children}
                     </div>
                 </main>
+
+            
+
+                
+
             </div>
-        </div>
-    );
 }
