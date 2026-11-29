@@ -66,7 +66,7 @@ export default async function UsageHistoryPage() {
                 history.map((tx) => (
                   <TableRow key={tx._id.toString()}>
                     <TableCell>
-                      {format(new Date(tx.createdAt), "mmm D, HH:mm")}
+                      {format(new Date(tx.createdAt), "MMM D, HH:mm")}
                     </TableCell>
                     <TableCell className="font-medium">{tx.reason}</TableCell>
                     <TableCell className="capitalize">

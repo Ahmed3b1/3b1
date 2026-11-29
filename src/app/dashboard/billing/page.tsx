@@ -116,7 +116,7 @@ export default function BillingPage() {
           <CardFooter className="pb-5">
             <Button
               className="w-full"
-              onClick={() => buyCridits("starter")}
+              onClick={() => buyCridits("pro")}
             >
               <CreditCard className="mr-2 h-4 w-4" />
               Buy Now
@@ -146,7 +146,7 @@ export default function BillingPage() {
           <CardFooter className="pb-5">
             <Button
               className="w-full"
-              onClick={() => buyCridits("starter")}
+              onClick={() => buyCridits("enterprise")}
             >
               <CreditCard className="mr-2 h-4 w-4" />
               Buy Now
