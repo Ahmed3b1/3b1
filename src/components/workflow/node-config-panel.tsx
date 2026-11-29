@@ -36,7 +36,7 @@ export function NodeConfigPanel({ selectedNode, onClose, onUpdate }: NodeConfigP
     }, [selectedNode]);
 
     if (!selectedNode) return null;
-    const nodeDef = NODE_REGISTRY[selectedNode.data.type];
+    const nodeDef = NODE_REGISTRY[selectedNode.data.type ?? selectedNode.type ?? ""];
     if (!nodeDef) return null;
 
     const handleSave = () => {
@@ -117,7 +117,7 @@ export function NodeConfigPanel({ selectedNode, onClose, onUpdate }: NodeConfigP
                             {field.type === "select" && (
                                 <Select
                                     value={config[field.name] || field.defaultValue}
-                                    onValueChange={(val: string) => handleChange(field.name, val)}
+                                    onValueChange={(val: string | null) => val !== null && handleChange(field.name, val)}
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select..." />

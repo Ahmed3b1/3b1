@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { stripe } from "@/lib/stripe";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   try {
     const session = await auth();

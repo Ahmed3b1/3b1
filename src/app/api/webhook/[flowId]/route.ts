@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { Types } from "mongoose";
 import { executeFlow } from "@/lib/execution-engine";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(

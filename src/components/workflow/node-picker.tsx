@@ -6,7 +6,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import { NODE_TYPES_LIST } from "@/lib/workflow/registery";
+import { NODE_TYPES_LIST } from "@/lib/workflow/registry";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -27,11 +27,9 @@ export function NodePicker({ onAddNode }: NodePickerProps) {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
-                    <Plus className="h-4 w-4 mr-1" />
-                    Add Node
-                </Button>
+            <DialogTrigger render={<Button variant="outline" size="sm" />}>
+                <Plus className="h-4 w-4 mr-1" />
+                Add Node
             </DialogTrigger>
             <DialogContent className="sm:max-w-150 p-0 gap-0 overflow-hidden">
                 <DialogHeader className="p-6 pb-2">

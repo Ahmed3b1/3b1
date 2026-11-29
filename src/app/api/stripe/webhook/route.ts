@@ -7,8 +7,6 @@ import User from "@/models/User";
 import Transaction from "@/models/Transaction";
 import CreditTransaction from "@/models/CreditTransaction";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   // Stripe needs the raw body to verify the signature
   const body = await request.text();

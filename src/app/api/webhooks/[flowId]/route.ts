@@ -6,7 +6,6 @@ import Execution from "@/models/Execution";
 import { executeFlow } from "@/lib/execution-engine";
 import { rateLimit } from "@/lib/rate-limit";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 // Set USE_QUEUE=true only when a BullMQ worker (src/workres) is running on a
