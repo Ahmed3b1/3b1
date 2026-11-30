@@ -37,7 +37,7 @@ export default function TemplateFilters() {
         replace(`?${params.toString()}`)
     }, 300);
 
-    const handleCategoryChange = (category: string) => {
+    const handleCategoryChange = (category: string | null) => {
         const params = new URLSearchParams(searchParams);
         if (category && category !== "All") {
             params.set("category", category)

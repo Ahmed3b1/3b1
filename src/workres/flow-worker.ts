@@ -31,7 +31,7 @@ worker.on("completed", (job) => {
 });
 
 worker.on("failed", (job, err) => {
-  console.log(`Job ${job.id} has failed with ${err.message}`);
+  console.log(`Job ${job?.id} has failed with ${err.message}`);
 });
 
 console.log("Worker started...");

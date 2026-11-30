@@ -1,91 +1,104 @@
 import { NextResponse } from "next/server";
+import { Types } from "mongoose";
+import Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
-import { headers } from "next/headers";
 import connectToDatabase from "@/lib/db";
 import User from "@/models/User";
-import Stripe from "stripe";
 import Transaction from "@/models/Transaction";
+import CreditTransaction from "@/models/CreditTransaction";
 
 export async function POST(request: Request) {
-  const body = await request.arrayBuffer();
-  const signature = (await headers()).get("Stripe-Signature") as string;
+  // Stripe needs the raw body to verify the signature
+  const body = await request.text();
+  const signature = request.headers.get("stripe-signature");
+
+  if (!signature || !process.env.STRIPE_WEBHOOK_SECRET) {
+    return NextResponse.json({ error: "Missing signature" }, { status: 400 });
+  }
+
   let event: Stripe.Event;
   try {
     event = stripe.webhooks.constructEvent(
-      Buffer.from(body),
+      body,
       signature,
-      process.env.STRIPE_WEBHOOK_SECRET!
+      process.env.STRIPE_WEBHOOK_SECRET
     );
-    console.log(`Webhook verified : ${event.type}`);
   } catch (err: any) {
-    return NextResponse.json({ err: `Webhook Error: ${err.message}` });
+    console.error("Stripe webhook verification failed:", err.message);
+    return NextResponse.json(
+      { error: `Webhook Error: ${err.message}` },
+      { status: 400 }
+    );
   }
 
-  if (event.type === "checkout.session.completed") {
+  if (event.type !== "checkout.session.completed") {
+    return NextResponse.json({ received: true });
+  }
+
+  try {
     const session = event.data.object as Stripe.Checkout.Session;
     const userId = session.metadata?.userId;
-    const creditsAmount = parseInt(session.metadata?.creditsAmount || "0");
+    const creditsAmount = parseInt(session.metadata?.creditsAmount || "0", 10);
     const packageId = session.metadata?.packageId;
 
-    console.log(`Processing Checkout Session: ${session.id}`);
+    if (session.payment_status !== "paid") {
+      return NextResponse.json({ received: true, message: "Not paid yet" });
+    }
 
-    if (userId && creditsAmount > 0) {
-      await connectToDatabase();
+    if (!userId || !Types.ObjectId.isValid(userId) || !(creditsAmount > 0)) {
+      console.warn("Missing or invalid userId / creditsAmount in session metadata");
+      return NextResponse.json({ received: true });
+    }
 
-      const existingTransaction = await Transaction.findOne({
-        stripeSessionId: session.id,
-      });
-      if (existingTransaction) {
-        console.log(
-          `Transaction ${session.id} already processed. Skipping.`
-        );
-        return NextResponse.json({
-          received: true,
-          message: "Already processed",
-        });
-      }
+    await connectToDatabase();
 
-      console.log(`Incrementing credits for user ${userId}...`);
-      const updatedUser = await User.findByIdAndUpdate(
-        userId,
-        {
-          $inc: { credits: creditsAmount },
-          $set: {
-            plan: packageId === "enterprise" ? "enterprise" : "pro",
-          },
-        },
-        { new: true }
-      );
-
-      if (!updatedUser) {
-        console.error(
-          `User ${userId} not found during webhook processing`
-        );
-        return NextResponse.json(
-          { error: "User not found" },
-          { status: 404 }
-        );
-      }
-      console.log(
-        `Credits added: ${creditsAmount}. New balance: ${updatedUser.credits}`
-      );
-
+    // stripeSessionId is unique, so creating the transaction first makes the
+    // credit grant idempotent even if Stripe delivers the event twice at once.
+    try {
       await Transaction.create({
         userId,
         stripeSessionId: session.id,
-        amount: session.amount_total,
-        currency: session.currency,
+        amount: session.amount_total ?? 0,
+        currency: session.currency ?? "usd",
         creditsGranted: creditsAmount,
         status: "completed",
         metadata: session.metadata,
       });
-      console.log(`Transaction stored: ${session.id}`);
-    } else {
-      console.warn("Missing userId or creditsAmount in session metadata");
+    } catch (err: any) {
+      if (err?.code === 11000) {
+        return NextResponse.json({ received: true, message: "Already processed" });
+      }
+      throw err;
     }
-  } else {
-    console.log(`Unhandled event type: ${event.type}`);
-  }
 
-  return NextResponse.json({ received: true });
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      {
+        $inc: { credits: creditsAmount },
+        $set: { plan: packageId === "enterprise" ? "enterprise" : "pro" },
+      },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      console.error(`User ${userId} not found during webhook processing`);
+      await Transaction.deleteOne({ stripeSessionId: session.id });
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    await CreditTransaction.create({
+      userId,
+      amount: creditsAmount,
+      reason: `Purchased ${packageId ?? "credits"} pack`,
+      referenceType: "purchase",
+      referenceId: session.id,
+    });
+
+    console.log(`Credits added: ${creditsAmount}. New balance: ${updatedUser.credits}`);
+    return NextResponse.json({ received: true });
+  } catch (error) {
+    console.error("Stripe webhook processing failed:", error);
+    // 500 makes Stripe retry the event later
+    return NextResponse.json({ error: "Webhook handler failed" }, { status: 500 });
+  }
 }

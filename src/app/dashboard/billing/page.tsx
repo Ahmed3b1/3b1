@@ -10,11 +10,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Check, CreditCard } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 
-export default function BillingPage() {
+function BillingContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -29,12 +29,12 @@ export default function BillingPage() {
     }
 
     if (canceled) {
-      toast.error("purchase canceled");
+      toast.error("Purchase canceled");
       router.replace("/dashboard/billing");
     }
   }, [searchParams, router]);
 
-  async function buyCridits(packageId: string) {
+  async function buyCredits(packageId: string) {
     try {
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
@@ -47,9 +47,9 @@ export default function BillingPage() {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        toast.error(data.error);
+        toast.error(data.error || "Something went wrong");
       }
-    } catch (err) {
+    } catch {
       toast.error("Something went wrong");
     }
   }
@@ -79,14 +79,14 @@ export default function BillingPage() {
               </li>
               <li className="flex items-center">
                 <Check className="mr-2 h-4 w-4 text-primary" />
-                Stansard support
+                Standard support
               </li>
             </ul>
           </CardContent>
           <CardFooter className="pb-5">
             <Button
               className="w-full"
-              onClick={() => buyCridits("starter")}
+              onClick={() => buyCredits("starter")}
             >
               <CreditCard className="mr-2 h-4 w-4" />
               Buy Now
@@ -116,7 +116,7 @@ export default function BillingPage() {
           <CardFooter className="pb-5">
             <Button
               className="w-full"
-              onClick={() => buyCridits("pro")}
+              onClick={() => buyCredits("pro")}
             >
               <CreditCard className="mr-2 h-4 w-4" />
               Buy Now
@@ -146,7 +146,7 @@ export default function BillingPage() {
           <CardFooter className="pb-5">
             <Button
               className="w-full"
-              onClick={() => buyCridits("enterprise")}
+              onClick={() => buyCredits("enterprise")}
             >
               <CreditCard className="mr-2 h-4 w-4" />
               Buy Now
@@ -155,5 +155,13 @@ export default function BillingPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function BillingPage() {
+  return (
+    <Suspense fallback={null}>
+      <BillingContent />
+    </Suspense>
   );
 }

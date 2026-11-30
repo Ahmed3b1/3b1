@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const CustomNode = ({ id, data, selected }: NodeProps) => {
-    const nodeType = NODE_REGISTRY[data.type] || NODE_REGISTRY.webhook;
+const CustomNode = ({ id, type, data, selected }: NodeProps) => {
+    const nodeType = NODE_REGISTRY[data.type ?? type] || NODE_REGISTRY.webhook;
     const Icon = nodeType.icon;
 
     return (

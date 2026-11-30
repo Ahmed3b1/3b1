@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Types } from "mongoose";
 import { executeFlow } from "@/lib/execution-engine";
+
+export const maxDuration = 60;
 
 export async function POST(
   req: NextRequest,
@@ -7,6 +10,9 @@ export async function POST(
 ) {
   try {
     const { flowId } = await params;
+    if (!Types.ObjectId.isValid(flowId)) {
+      return NextResponse.json({ error: "Invalid flow id" }, { status: 400 });
+    }
     const body = await req.json().catch(() => ({}));
     const result = await executeFlow(flowId, body);
 
@@ -26,6 +32,9 @@ export async function GET(
 ) {
   try {
     const { flowId } = await params;
+    if (!Types.ObjectId.isValid(flowId)) {
+      return NextResponse.json({ error: "Invalid flow id" }, { status: 400 });
+    }
     const url = new URL(req.url);
     const queryParams = Object.fromEntries(url.searchParams.entries());
 

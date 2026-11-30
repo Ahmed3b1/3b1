@@ -29,7 +29,7 @@ export default async function UsageHistoryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Usage Jistory</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Usage History</h1>
         <p className="text-muted-foreground">
           Detailed ledger of your credit consumption and purchases.
         </p>
@@ -66,7 +66,7 @@ export default async function UsageHistoryPage() {
                 history.map((tx) => (
                   <TableRow key={tx._id.toString()}>
                     <TableCell>
-                      {format(new Date(tx.createdAt), "MMM D, HH:mm")}
+                      {format(new Date(tx.createdAt), "MMM d, HH:mm")}
                     </TableCell>
                     <TableCell className="font-medium">{tx.reason}</TableCell>
                     <TableCell className="capitalize">

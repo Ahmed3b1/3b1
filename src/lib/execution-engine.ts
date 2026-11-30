@@ -16,6 +16,7 @@ export async function executeFlow(
 
   const flow: Workflow = {
     id: flowDoc._id.toString(),
+    userId: flowDoc.userId?.toString(),
     nodes: flowDoc.nodes || [],
     edges: flowDoc.edges || [],
   };
