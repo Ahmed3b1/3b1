@@ -6,7 +6,8 @@ export const authConfig = {
     },
     providers: [],
     callbacks: {
-        authorized({ auth, request: { nextUrl } }) {
+        authorized({ auth, request }) {
+            const { nextUrl } = request;
             const isLoggedIn = !!auth?.user;
             const isOnDashboard = nextUrl.pathname.startsWith("/dashboard");
             if (isOnDashboard) {
@@ -14,7 +15,12 @@ export const authConfig = {
             }
             if (isLoggedIn) {
                 if (nextUrl.pathname === "/login" || nextUrl.pathname === "/register") {
-                    return Response.redirect(new URL("/dashboard", nextUrl))
+                    // Build the redirect from the real request host instead of nextUrl:
+                    // Auth.js rewrites nextUrl with AUTH_URL, which sent users to localhost.
+                    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host")
+                    const proto = request.headers.get("x-forwarded-proto") ?? "https"
+                    const origin = host ? `${proto}://${host}` : nextUrl.origin
+                    return Response.redirect(new URL("/dashboard", origin))
                 }
             }
             return true
