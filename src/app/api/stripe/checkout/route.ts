@@ -57,6 +57,16 @@ export async function POST(request: Request) {
         );
     }
 
+    // Use the address the user is really on; NEXT_PUBLIC_APP_URL is only a fallback.
+    // (A missing or localhost value there makes Stripe reject the redirect URLs.)
+    const baseUrl = (request.headers.get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "");
+    if (!baseUrl.startsWith("http")) {
+      return NextResponse.json(
+        { error: "Site URL is unknown. Set NEXT_PUBLIC_APP_URL in the environment variables." },
+        { status: 500 }
+      );
+    }
+
     const checkoutSession = await stripe.checkout.sessions.create({
       line_items: [
         {
@@ -65,8 +75,8 @@ export async function POST(request: Request) {
         },
       ],
       mode: "payment",
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?success=true`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?canceled=true`,
+      success_url: `${baseUrl}/dashboard/billing?success=true`,
+      cancel_url: `${baseUrl}/dashboard/billing?canceled=true`,
       client_reference_id: session.user.id,
       metadata: {
         userId: session.user.id,
@@ -77,9 +87,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ url: checkoutSession.url });
   } catch (err: any) {
-    console.error(err);
+    console.error("Stripe checkout error:", err);
     return NextResponse.json(
-      { error: "Internal Server Error" },
+      { error: err?.message || "Internal Server Error" },
       { status: 500 }
     );
   }
